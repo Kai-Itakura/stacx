@@ -6,16 +6,16 @@ import { createRoutesStub } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { TagList, type TagListItem } from "./tag-list";
 
-const withMemos: TagListItem = {
+const withStars: TagListItem = {
   id: "t1",
   name: "トラブル",
-  memos: [
-    { id: "m1", body: "本番障害の対応" },
-    { id: "m2", body: "DB 接続エラー" },
+  stars: [
+    { id: "s1", title: "本番障害の対応" },
+    { id: "s2", title: "DB 接続エラー" },
   ],
 };
 
-const unused: TagListItem = { id: "t2", name: "学び", memos: [] };
+const unused: TagListItem = { id: "t2", name: "学び", stars: [] };
 
 type StubAction = Parameters<typeof createRoutesStub>[0][number]["action"];
 
@@ -45,28 +45,28 @@ describe("TagList", () => {
     expect(await screen.findByText(/まだタグがありません/)).toBeInTheDocument();
   });
 
-  it("使用件数と使用メモを STAR エディタへのリンクで出す", async () => {
-    renderList([withMemos]);
-    expect(await screen.findByText("2 件のメモで使用中")).toBeInTheDocument();
+  it("使用件数と、使用中の STAR を詳細へのリンクで出す", async () => {
+    renderList([withStars]);
+    expect(await screen.findByText("2 件の STAR で使用中")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "本番障害の対応" })).toHaveAttribute(
       "href",
-      "/memos/m1/star",
+      "/stars/s1",
     );
     expect(screen.getByRole("link", { name: "DB 接続エラー" })).toHaveAttribute(
       "href",
-      "/memos/m2/star",
+      "/stars/s2",
     );
   });
 
   it("未使用のタグはその旨を出しリンクを並べない", async () => {
     renderList([unused]);
-    expect(await screen.findByText("使用中のメモはありません")).toBeInTheDocument();
+    expect(await screen.findByText("使用中の STAR はありません")).toBeInTheDocument();
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
   });
 
   it("名前を変更を押すとリネームフォームが出る", async () => {
     const user = userEvent.setup();
-    renderList([withMemos]);
+    renderList([withStars]);
 
     await user.click(await screen.findByRole("button", { name: "名前を変更" }));
 
@@ -77,7 +77,7 @@ describe("TagList", () => {
   it("空の名前では送信せずエラーを出す", async () => {
     const user = userEvent.setup();
     const action = vi.fn(() => null);
-    renderList([withMemos], action);
+    renderList([withStars], action);
 
     await user.click(await screen.findByRole("button", { name: "名前を変更" }));
     await user.clear(screen.getByLabelText("トラブル の新しい名前"));
@@ -89,7 +89,7 @@ describe("TagList", () => {
 
   it("リネームの失敗はリネームフォーム上に出す", async () => {
     const user = userEvent.setup();
-    renderList([withMemos], failure("rename", "t1", "同名のタグが既にあります"));
+    renderList([withStars], failure("rename", "t1", "同名のタグが既にあります"));
 
     await user.click(await screen.findByRole("button", { name: "名前を変更" }));
     await user.click(screen.getByRole("button", { name: "保存" }));
@@ -104,7 +104,7 @@ describe("TagList", () => {
       "confirm",
       vi.fn(() => true),
     );
-    renderList([withMemos, unused], failure("delete", "t1", "タグの削除に失敗しました"));
+    renderList([withStars, unused], failure("delete", "t1", "タグの削除に失敗しました"));
 
     const [firstDelete] = await screen.findAllByRole("button", { name: "削除" });
     await user.click(firstDelete);
@@ -119,10 +119,10 @@ describe("TagList", () => {
     // loader 再検証で新しい name が届く状況を、同一ツリー内の再レンダリングで再現する。
     // 木ごと作り直すと key に関係なく state が消えるため、TagList の props だけを差し替える。
     function Harness() {
-      const [tags, setTags] = useState([withMemos]);
+      const [tags, setTags] = useState([withStars]);
       return (
         <>
-          <button type="button" onClick={() => setTags([{ ...withMemos, name: "障害対応" }])}>
+          <button type="button" onClick={() => setTags([{ ...withStars, name: "障害対応" }])}>
             revalidate
           </button>
           <TagList tags={tags} />

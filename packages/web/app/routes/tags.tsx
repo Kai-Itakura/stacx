@@ -1,3 +1,4 @@
+import { starTitle } from "~/features/stars/schema";
 import { tagActionSchema } from "~/features/tags/schema";
 import { TagList, type TagListItem } from "~/features/tags/tag-list";
 import { handleAction, unexpectedErrorSubmissionReply } from "~/lib/action-dispatcher.server";
@@ -11,16 +12,16 @@ export function meta(_: Route.MetaArgs) {
 
 export async function loader({ request }: Route.LoaderArgs) {
   const client = apiClient(request);
-  const [tagsRes, memosRes] = await Promise.all([client.api.tags.$get(), client.api.memos.$get()]);
+  const [tagsRes, starsRes] = await Promise.all([client.api.tags.$get(), client.api.stars.$get()]);
   const tags = tagsRes.ok ? (await tagsRes.json()).tags : [];
-  const memos = memosRes.ok ? (await memosRes.json()).memos : [];
+  const stars = starsRes.ok ? (await starsRes.json()).stars : [];
 
-  // tagId → 使用しているメモ。専用 API を足さず、一覧レスポンスの tagIds から引く。
-  const byTag = new Map<string, { id: string; body: string }[]>();
-  for (const memo of memos) {
-    for (const tagId of memo.tagIds) {
+  // tagId → 使用している STAR。専用 API を足さず、一覧レスポンスの tagIds から引く。
+  const byTag = new Map<string, { id: string; title: string }[]>();
+  for (const star of stars) {
+    for (const tagId of star.tagIds) {
       const list = byTag.get(tagId) ?? [];
-      list.push({ id: memo.id, body: memo.body });
+      list.push({ id: star.id, title: starTitle(star) });
       byTag.set(tagId, list);
     }
   }
@@ -28,7 +29,7 @@ export async function loader({ request }: Route.LoaderArgs) {
   const items: TagListItem[] = tags.map((tag) => ({
     id: tag.id,
     name: tag.name,
-    memos: byTag.get(tag.id) ?? [],
+    stars: byTag.get(tag.id) ?? [],
   }));
 
   return { tags: items };
@@ -79,7 +80,7 @@ export default function Tags({ loaderData }: Route.ComponentProps) {
     <main className="container mx-auto max-w-2xl p-6">
       <h1 className="text-xl font-bold">タグ管理</h1>
       <p className="text-muted-foreground mt-1 text-sm">
-        タグはメモの種類を表す分類軸です。名前の変更ではメモとの紐付けは保持されます。
+        タグは STAR の種類を表す分類軸です。名前の変更では STAR との紐付けは保持されます。
       </p>
       <div className="mt-6">
         <TagList tags={loaderData.tags} />

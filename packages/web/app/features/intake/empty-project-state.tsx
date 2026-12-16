@@ -21,7 +21,7 @@ export function EmptyProjectState() {
     <div className="mx-auto max-w-md text-center">
       <h2 className="text-lg font-semibold">まずはプロジェクトを作成</h2>
       <p className="text-muted-foreground mt-1 text-sm">
-        メモはプロジェクトに紐づきます。最初の 1 つを作りましょう。
+        STAR はプロジェクトに紐づきます。最初の 1 つを作りましょう。
       </p>
       <projectFetcher.Form
         method="post"

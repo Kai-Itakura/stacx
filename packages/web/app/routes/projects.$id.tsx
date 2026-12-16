@@ -74,7 +74,7 @@ export default function EditProject({ loaderData }: Route.ComponentProps) {
         <Form
           method="post"
           onSubmit={(e) => {
-            if (!confirm("このプロジェクトを削除しますか？関連するメモも削除されます。")) {
+            if (!confirm("このプロジェクトを削除しますか？関連する STAR も削除されます。")) {
               e.preventDefault();
             }
           }}

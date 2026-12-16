@@ -72,7 +72,7 @@ describe("STAR 詳細の action", () => {
 
     const result = await call([
       ["intent", "edit"],
-      ["notes", "メモだけ"],
+      ["notes", "作業ログだけ"],
     ]);
 
     expect($put).not.toHaveBeenCalled();
