@@ -141,8 +141,9 @@ export function QuickIntake({ projects, tags }: QuickIntakeProps) {
         </Button>
       </div>
 
-      {expanded &&
-        DETAIL_KEYS.map((key) => {
+      {/* 閉じても入力を残して送信に含めるため、アンマウントせず hidden で隠す。 */}
+      <div hidden={!expanded} className="flex flex-col gap-2">
+        {DETAIL_KEYS.map((key) => {
           const { letter, label, hint } = STAR_FIELD_LABELS[key];
           return (
             <div key={key} className="flex flex-col gap-1 px-1">
@@ -164,6 +165,7 @@ export function QuickIntake({ projects, tags }: QuickIntakeProps) {
             </div>
           );
         })}
+      </div>
 
       <button
         type="button"

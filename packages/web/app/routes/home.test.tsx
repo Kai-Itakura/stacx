@@ -329,14 +329,35 @@ describe("画面 1（書く）", () => {
 
     const toggle = await screen.findByRole("button", { name: "詳しく書く" });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
-    expect(screen.queryByLabelText("Task（課題）")).not.toBeInTheDocument();
+    expect(screen.getByLabelText("Task（課題）")).not.toBeVisible();
 
     await user.click(toggle);
 
     expect(toggle).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByLabelText("Task（課題）")).toBeInTheDocument();
-    expect(screen.getByLabelText("Action（行動）")).toBeInTheDocument();
-    expect(screen.getByLabelText("Result（結果）")).toBeInTheDocument();
+    expect(screen.getByLabelText("Task（課題）")).toBeVisible();
+    expect(screen.getByLabelText("Action（行動）")).toBeVisible();
+    expect(screen.getByLabelText("Result（結果）")).toBeVisible();
+  });
+
+  // 閉じたときに入力欄を外すと、書いた T/A/R が黙って消えて送信にも含まれない。
+  it("「詳しく書く」を閉じても T/A/R の入力は残り、送信に含まれる", async () => {
+    const user = userEvent.setup();
+    const { fn, calls } = captureAction(starCreateFormSchema);
+    renderHome({ starAction: fn });
+
+    const toggle = await screen.findByRole("button", { name: "詳しく書く" });
+    await user.click(toggle);
+    await user.type(screen.getByLabelText("Task（課題）"), "SLO を守る");
+    await user.click(toggle);
+    await user.click(toggle);
+
+    expect(screen.getByLabelText("Task（課題）")).toHaveValue("SLO を守る");
+
+    await user.click(toggle);
+    const situation = screen.getByPlaceholderText(TEXTAREA);
+    fireEvent.keyDown(situation, { key: "Enter", metaKey: true });
+    await waitFor(() => expect(calls).toHaveLength(1));
+    expect(calls[0]).toMatchObject({ task: "SLO を守る" });
   });
 
   it("Situation が空でも Result だけ書けば保存できる", async () => {
