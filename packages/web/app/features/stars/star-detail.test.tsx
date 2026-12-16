@@ -1,8 +1,10 @@
 import "@testing-library/jest-dom/vitest";
-import { render, screen } from "@testing-library/react";
+import { parseWithZod } from "@conform-to/zod/v4";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createRoutesStub } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 import { StarDetail, type StarDetailData } from "./star-detail";
 
 const star: StarDetailData = {
@@ -34,8 +36,8 @@ function renderDetail(action?: (fd: FormData) => unknown) {
       path: "/stars/:id",
       Component: () => <StarDetail star={star} tags={tags} />,
       action: async ({ request }: { request: Request }) => {
-        action?.(await request.formData());
-        return null;
+        const result = action?.(await request.formData());
+        return result ?? null;
       },
     },
     { path: "/resources/tags/create", action: () => null },
@@ -123,5 +125,33 @@ describe("StarDetail", () => {
     await user.click(screen.getByRole("button", { name: "STAR を削除" }));
     await vi.waitFor(() => expect(submitted).toHaveBeenCalled());
     expect(submitted.mock.calls[0][0].get("intent")).toBe("delete");
+  });
+
+  // 削除の結果を編集フォームと共有すると、削除のエラーが保存ボタンの横に出て、編集の失敗に見える。
+  it("削除に失敗したら、エラーは削除ボタンの側に出し、編集中の入力は残す", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "confirm",
+      vi.fn(() => true),
+    );
+    // 実際の action と同じく、削除のフォームの値から作った reply を返す。
+    renderDetail((fd) =>
+      fd.get("intent") === "delete"
+        ? parseWithZod(fd, { schema: z.object({ intent: z.literal("delete") }) }).reply({
+            formErrors: ["STAR の削除に失敗しました"],
+          })
+        : null,
+    );
+
+    await user.type(await screen.findByLabelText("Action（行動）"), "インデックスを追加");
+    await user.click(screen.getByRole("button", { name: "STAR を削除" }));
+
+    const deleteForm = screen.getByRole("button", { name: "STAR を削除" }).closest("form");
+    expect(
+      await within(deleteForm as HTMLFormElement).findByText("STAR の削除に失敗しました"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("STAR の削除に失敗しました")).toHaveLength(1);
+    expect(screen.getByLabelText("Action（行動）")).toHaveValue("インデックスを追加");
+    expect(screen.getByLabelText("Task（課題）")).toHaveValue("SLO の 500ms 以下に戻す");
   });
 });

@@ -2,7 +2,7 @@ import { getFormProps, getTextareaProps, type SubmissionResult, useForm } from "
 import { getZodConstraint, parseWithZod } from "@conform-to/zod/v4";
 import { ChevronLeft, Plus } from "lucide-react";
 import { useRef } from "react";
-import { Form, useActionData, useNavigation } from "react-router";
+import { Form, useActionData, useFetcher, useNavigation } from "react-router";
 import { BackLink } from "~/components/back-link";
 import { ProjectBadge } from "~/components/entity-badge";
 import { Button } from "~/components/ui/button";
@@ -38,6 +38,8 @@ export type StarDetailData = {
 export function StarDetail({ star, tags }: { star: StarDetailData; tags: IntakeTag[] }) {
   const lastResult = useActionData<SubmissionResult | undefined>();
   const navigation = useNavigation();
+  // 削除の結果を編集フォームの lastResult と分けるため、削除は fetcher で送る。
+  const deleteFetcher = useFetcher<SubmissionResult>();
   const notesRef = useRef<HTMLTextAreaElement>(null);
 
   const [form, fields] = useForm({
@@ -144,7 +146,7 @@ export function StarDetail({ star, tags }: { star: StarDetailData; tags: IntakeT
       </Form>
 
       <div className="border-t pt-6">
-        <Form
+        <deleteFetcher.Form
           method="post"
           encType="application/x-www-form-urlencoded"
           onSubmit={(e) => {
@@ -152,12 +154,16 @@ export function StarDetail({ star, tags }: { star: StarDetailData; tags: IntakeT
               e.preventDefault();
             }
           }}
+          className="flex flex-wrap items-center gap-3"
         >
           <input type="hidden" name="intent" value="delete" />
-          <Button type="submit" variant="destructive">
+          <Button type="submit" variant="destructive" disabled={deleteFetcher.state !== "idle"}>
             STAR を削除
           </Button>
-        </Form>
+          {deleteFetcher.data?.error?.[""] && (
+            <p className="text-destructive text-sm">{deleteFetcher.data.error[""][0]}</p>
+          )}
+        </deleteFetcher.Form>
       </div>
     </div>
   );

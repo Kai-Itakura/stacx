@@ -13,10 +13,6 @@ const STATE_BADGE: Record<
   complete: { label: "完成", variant: "complete", icon: CircleCheck },
 };
 
-export const STATE_LABEL: Record<StarState, string> = Object.fromEntries(
-  Object.entries(STATE_BADGE).map(([state, { label }]) => [state, label]),
-) as Record<StarState, string>;
-
 export function StarStateBadge({ state }: { state: StarState }) {
   const { label, variant, icon: Icon } = STATE_BADGE[state];
   return (
