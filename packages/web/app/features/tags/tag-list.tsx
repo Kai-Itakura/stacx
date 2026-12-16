@@ -6,21 +6,20 @@ import { TagBadge } from "~/components/entity-badge";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { tagActionSchema } from "~/features/tags/schema";
-import { memoExcerpt } from "~/lib/memo-excerpt";
 
 /** タグ管理画面の表示用アイテム（route loader が整形して渡す）。 */
 export type TagListItem = {
   id: string;
   name: string;
-  /** このタグが付いているメモ。見出しは本文から導出する。 */
-  memos: { id: string; body: string }[];
+  /** このタグが付いている STAR。 */
+  stars: { id: string; title: string }[];
 };
 
 export function TagList({ tags }: { tags: TagListItem[] }) {
   if (tags.length === 0) {
     return (
       <p className="text-muted-foreground text-center">
-        まだタグがありません。メモ作成画面から追加できます。
+        まだタグがありません。「書く」画面から追加できます。
       </p>
     );
   }
@@ -37,7 +36,7 @@ export function TagList({ tags }: { tags: TagListItem[] }) {
 
 function TagRow({ tag }: { tag: TagListItem }) {
   const [renaming, setRenaming] = useState(false);
-  const count = tag.memos.length;
+  const count = tag.stars.length;
   const lastResult = useActionData<SubmissionResult | undefined>();
 
   // 行ごとにフォームがあるため id を分ける。共有すると Conform が別の行のエラーを拾う。
@@ -99,7 +98,7 @@ function TagRow({ tag }: { tag: TagListItem }) {
                 onSubmit={(e) => {
                   const warning =
                     count > 0
-                      ? `「${tag.name}」を削除すると ${count} 件のメモからタグが外れます。削除しますか？`
+                      ? `「${tag.name}」を削除すると ${count} 件の STAR からタグが外れます。削除しますか？`
                       : `「${tag.name}」を削除しますか？`;
                   if (!confirm(warning)) e.preventDefault();
                 }}
@@ -120,17 +119,17 @@ function TagRow({ tag }: { tag: TagListItem }) {
       )}
 
       <p className="text-muted-foreground mt-3 text-sm">
-        {count === 0 ? "使用中のメモはありません" : `${count} 件のメモで使用中`}
+        {count === 0 ? "使用中の STAR はありません" : `${count} 件の STAR で使用中`}
       </p>
       {count > 0 && (
         <ul className="mt-1 flex flex-col gap-1">
-          {tag.memos.map((memo) => (
-            <li key={memo.id}>
+          {tag.stars.map((star) => (
+            <li key={star.id}>
               <Link
-                to={`/memos/${memo.id}/star`}
+                to={`/stars/${star.id}`}
                 className="text-primary text-sm underline-offset-4 hover:underline"
               >
-                {memoExcerpt(memo.body)}
+                {star.title}
               </Link>
             </li>
           ))}

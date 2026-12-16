@@ -6,7 +6,7 @@
 
 pnpm workspace。`packages/web`（React Router v8 + shadcn/ui + Conform）と `packages/api`（Hono on Workers + Drizzle + D1）。web は `/api/*` を Service Binding で api に中継する同一オリジン構成。認証は Google OIDC のみ（Phase 1）。
 
-Phase 1（MVP）。画面 1〜3（インテーク `/`、プロジェクト `/projects`、STAR `/memos`）とタグ管理 `/tags` は実装済み、画面 4（レジュメ `/resume`）は未着手。マルチテナントを意識しつつ過剰実装はしない。
+Phase 1（MVP）。画面 1〜3（書く `/`、プロジェクト `/projects`、STAR `/stars`）とタグ管理 `/tags` は実装済み、画面 4（レジュメ `/resume`）は未着手。マルチテナントを意識しつつ過剰実装はしない。
 
 ## 作業ガイドライン
 
