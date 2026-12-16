@@ -1,13 +1,14 @@
 import { getFormProps, getTextareaProps, useForm } from "@conform-to/react";
 import { getZodConstraint, parseWithZod } from "@conform-to/zod/v4";
-import { CornerDownLeft } from "lucide-react";
+import { ChevronDown, CornerDownLeft } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFetcher } from "react-router";
 import { Button } from "~/components/ui/button";
 import { Textarea } from "~/components/ui/textarea";
-import type { action } from "~/resources/create-memo";
+import { STAR_FIELD_LABELS, starCreateFormSchema } from "~/features/stars/schema";
+import type { action } from "~/resources/create-star";
 import { IntakeChips } from "./intake-chips";
-import { type IntakeProject, type IntakeTag, memoFormSchema } from "./schema";
+import type { IntakeProject, IntakeTag } from "./schema";
 
 /** 入力時のヒント（US-03）。後で経歴書に使える形で書くための視点を思い出させる。 */
 const HINTS = [
@@ -16,27 +17,30 @@ const HINTS = [
   "チームへの貢献はあった？",
 ] as const;
 
+const DETAIL_KEYS = ["task", "action", "result"] as const;
+
 type QuickIntakeProps = {
   projects: IntakeProject[];
   tags: IntakeTag[];
 };
 
-/** 画面1: クイック・インテーク（メモ作成）フォーム。 */
+/** 画面 1 の Composer。既定は Situation の 1 欄で、「詳しく書く」で T/A/R を開く。 */
 export function QuickIntake({ projects, tags }: QuickIntakeProps) {
-  const memoFetcher = useFetcher<typeof action>();
+  const starFetcher = useFetcher<typeof action>();
   const formRef = useRef<HTMLFormElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const situationRef = useRef<HTMLTextAreaElement>(null);
 
   const defaultProjectId = (projects.find((p) => p.endDate === null) ?? projects[0]).id;
   const [projectId, setProjectId] = useState(defaultProjectId);
   const [selectedTagIds, setSelectedTagIds] = useState<Set<string>>(() => new Set());
+  const [expanded, setExpanded] = useState(false);
 
   const [form, fields] = useForm({
-    lastResult: memoFetcher.data,
-    constraint: getZodConstraint(memoFormSchema),
+    lastResult: starFetcher.data,
+    constraint: getZodConstraint(starCreateFormSchema),
     shouldValidate: "onSubmit",
     shouldRevalidate: "onInput",
-    onValidate: ({ formData }) => parseWithZod(formData, { schema: memoFormSchema }),
+    onValidate: ({ formData }) => parseWithZod(formData, { schema: starCreateFormSchema }),
   });
 
   const toggleTag = useCallback((id: string) => {
@@ -64,7 +68,7 @@ export function QuickIntake({ projects, tags }: QuickIntakeProps) {
    * 基底 Textarea の field-sizing-content は Firefox が未対応のため、JS 側でも持つ。
    */
   const autoGrow = useCallback(() => {
-    const el = textareaRef.current;
+    const el = situationRef.current;
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight}px`;
@@ -72,21 +76,22 @@ export function QuickIntake({ projects, tags }: QuickIntakeProps) {
 
   // submission.reply({ resetForm: true }) は status を持たず { initialValue: null } を返す。
   useEffect(() => {
-    if (memoFetcher.data?.initialValue === null) {
+    if (starFetcher.data?.initialValue === null) {
       setSelectedTagIds(new Set());
+      setExpanded(false);
       // Conform のリセットは 1 レンダー後なので、ここで採寸すると保存前の本文を測ってしまう。
-      if (textareaRef.current) textareaRef.current.style.height = "";
-      textareaRef.current?.focus();
+      if (situationRef.current) situationRef.current.style.height = "";
+      situationRef.current?.focus();
     }
-  }, [memoFetcher.data]);
+  }, [starFetcher.data]);
 
-  const invalid = Boolean(fields.body.errors || form.errors);
+  const invalid = Boolean(form.errors);
 
   return (
-    <memoFetcher.Form
+    <starFetcher.Form
       ref={formRef}
       method="post"
-      action="/resources/memos/create"
+      action="/resources/stars/create"
       encType="application/x-www-form-urlencoded"
       {...getFormProps(form)}
       className="flex flex-col gap-2"
@@ -116,10 +121,11 @@ export function QuickIntake({ projects, tags }: QuickIntakeProps) {
         }`}
       >
         <Textarea
-          {...getTextareaProps(fields.body)}
-          ref={textareaRef}
+          {...getTextareaProps(fields.situation)}
+          ref={situationRef}
           autoFocus
-          placeholder="いま学んだこと・成果を 1 分でメモ…"
+          aria-label={STAR_FIELD_LABELS.situation.label}
+          placeholder="いま起きていること・困っていることを書く…"
           onKeyDown={onTextareaKeyDown}
           onInput={autoGrow}
           className="max-h-40 min-h-0 flex-1 resize-none rounded-none border-0 bg-transparent px-0 py-1.5 text-base shadow-none focus-visible:border-0 focus-visible:ring-0 aria-invalid:border-0 aria-invalid:ring-0 dark:bg-transparent"
@@ -135,11 +141,41 @@ export function QuickIntake({ projects, tags }: QuickIntakeProps) {
         </Button>
       </div>
 
-      {(fields.body.errors || form.errors) && (
-        <p className="text-destructive px-3 text-sm">
-          {fields.body.errors?.[0] ?? form.errors?.[0]}
-        </p>
-      )}
-    </memoFetcher.Form>
+      {expanded &&
+        DETAIL_KEYS.map((key) => {
+          const { letter, label, hint } = STAR_FIELD_LABELS[key];
+          return (
+            <div key={key} className="flex flex-col gap-1 px-1">
+              <div className="flex items-baseline gap-1.5 text-xs">
+                <span aria-hidden="true" className="text-open">
+                  {letter}
+                </span>
+                <label htmlFor={fields[key].id} className="text-muted-foreground">
+                  {label}
+                </label>
+              </div>
+              <Textarea
+                {...getTextareaProps(fields[key])}
+                rows={2}
+                placeholder={hint}
+                onKeyDown={onTextareaKeyDown}
+                className="max-h-32 resize-none text-base"
+              />
+            </div>
+          );
+        })}
+
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => setExpanded((v) => !v)}
+        className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 self-start px-1 py-1 text-xs"
+      >
+        <ChevronDown className={`size-3.5 transition-transform ${expanded ? "rotate-180" : ""}`} />
+        詳しく書く
+      </button>
+
+      {form.errors && <p className="text-destructive px-3 text-sm">{form.errors[0]}</p>}
+    </starFetcher.Form>
   );
 }

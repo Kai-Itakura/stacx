@@ -1,37 +1,43 @@
 import { useEffect, useRef, useState } from "react";
 import { EmptyProjectState } from "~/features/intake/empty-project-state";
 import { QuickIntake } from "~/features/intake/quick-intake";
-import { type RecentMemo, RecentMemos } from "~/features/intake/recent-memos";
+import { UnresolvedStars } from "~/features/intake/unresolved-stars";
+import { toStarListItems } from "~/features/stars/list-items";
 import { apiClient } from "~/lib/api.server";
 import type { Route } from "./+types/home";
 
-const RECENT_LIMIT = 5;
+const UNRESOLVED_LIMIT = 6;
 
 export function meta() {
-  return [{ title: "StacX" }, { name: "description", content: "1 分メモから職務経歴書へ" }];
+  return [
+    { title: "StacX" },
+    { name: "description", content: "問題と解決を STAR で書き留め、職務経歴書へ" },
+  ];
 }
 
 export async function loader({ request }: Route.LoaderArgs) {
   const client = apiClient(request);
-  const [projectsRes, tagsRes, memosRes] = await Promise.all([
+  const [projectsRes, tagsRes, starsRes] = await Promise.all([
     client.api.projects.$get(),
     client.api.tags.$get(),
-    client.api.memos.$get(),
+    client.api.stars.$get(),
   ]);
   const projects = projectsRes.ok ? (await projectsRes.json()).projects : [];
   const tags = tagsRes.ok ? (await tagsRes.json()).tags : [];
-  const memos = memosRes.ok ? (await memosRes.json()).memos : [];
+  const stars = starsRes.ok ? (await starsRes.json()).stars : [];
 
-  // listMemos が作成日の降順で返すため、並べ替えずに先頭を取る。
-  const recent: RecentMemo[] = memos
-    .slice(0, RECENT_LIMIT)
-    .map((m) => ({ id: m.id, body: m.body, createdAt: m.createdAt }));
+  // listStars が作成日の降順で返すため、並べ替えずに先頭を取る。
+  const unresolved = toStarListItems(
+    stars.filter((s) => s.state === "unresolved"),
+    projects,
+    tags,
+  ).slice(0, UNRESOLVED_LIMIT);
 
-  return { projects, tags, recent };
+  return { projects, tags, unresolved };
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { projects, tags, recent } = loaderData;
+  const { projects, tags, unresolved } = loaderData;
   const composerRef = useRef<HTMLDivElement>(null);
   const [composerHeight, setComposerHeight] = useState(0);
 
@@ -58,7 +64,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         className="container mx-auto min-h-0 flex-1 overflow-y-auto p-4 md:max-w-2xl md:p-6"
         style={{ paddingBottom: composerHeight }}
       >
-        <RecentMemos memos={recent} />
+        <UnresolvedStars stars={unresolved} />
       </main>
 
       {/* 4.25rem はボトムタブバーの実寸（bottom 0.75rem + 高さ 3.5rem）。 */}

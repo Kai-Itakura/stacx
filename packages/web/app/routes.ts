@@ -18,6 +18,7 @@ export default [
   ...prefix("resources", [
     route("tags/create", "resources/create-tag.ts"),
     route("projects/create", "resources/create-project.ts"),
+    route("stars/create", "resources/create-star.ts"),
     route("memos/create", "resources/create-memo.ts"),
     route("logout", "resources/logout.ts"),
   ]),
