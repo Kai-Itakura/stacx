@@ -1,13 +1,14 @@
-import { getTableConfig, type SQLiteTable } from "drizzle-orm/sqlite-core";
+import { is } from "drizzle-orm";
+import { getTableConfig, SQLiteTable } from "drizzle-orm/sqlite-core";
 import { describe, expect, it } from "vitest";
 import * as schema from "./schema";
 
-const tables = Object.values(schema).filter(
-  (v): v is SQLiteTable => typeof v === "object" && v !== null && "getSQL" in v,
+const tables = Object.values(schema as Record<string, unknown>).filter((v): v is SQLiteTable =>
+  is(v, SQLiteTable),
 );
 
 /** テーブルの外部キーを「列 → 参照先テーブル.列 (onDelete)」の形で並べる。 */
-function foreignKeys(table: SQLiteTable): string[] {
+function foreignKeys<T extends SQLiteTable>(table: T): string[] {
   return getTableConfig(table).foreignKeys.map((fk) => {
     const ref = fk.reference();
     const from = ref.columns.map((c) => c.name).join(",");
