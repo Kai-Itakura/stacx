@@ -27,17 +27,14 @@ export async function loader({ request }: Route.LoaderArgs) {
   const stars = starsRes.ok ? (await starsRes.json()).stars : [];
 
   // listStars が作成日の降順で返すため、並べ替えずに先頭を取る。
-  const unresolved = toStarListItems(
-    stars.filter((s) => s.state === "unresolved"),
-    projects,
-    tags,
-  ).slice(0, UNRESOLVED_LIMIT);
+  const unresolvedStars = stars.filter((s) => s.state === "unresolved");
+  const unresolved = toStarListItems(unresolvedStars.slice(0, UNRESOLVED_LIMIT), projects, tags);
 
-  return { projects, tags, unresolved };
+  return { projects, tags, unresolved, unresolvedCount: unresolvedStars.length };
 }
 
 export default function Home({ loaderData }: Route.ComponentProps) {
-  const { projects, tags, unresolved } = loaderData;
+  const { projects, tags, unresolved, unresolvedCount } = loaderData;
   const composerRef = useRef<HTMLDivElement>(null);
   const [composerHeight, setComposerHeight] = useState(0);
 
@@ -64,7 +61,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
         className="container mx-auto min-h-0 flex-1 overflow-y-auto p-4 md:max-w-2xl md:p-6"
         style={{ paddingBottom: composerHeight }}
       >
-        <UnresolvedStars stars={unresolved} />
+        <UnresolvedStars stars={unresolved} total={unresolvedCount} />
       </main>
 
       {/* 4.25rem はボトムタブバーの実寸（bottom 0.75rem + 高さ 3.5rem）。 */}

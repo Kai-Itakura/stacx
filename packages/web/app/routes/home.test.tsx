@@ -16,6 +16,7 @@ type LoaderData = {
   projects: { id: string; name: string; endDate: string | null }[];
   tags: { id: string; name: string }[];
   unresolved: StarListItem[];
+  unresolvedCount: number;
 };
 
 const baseLoader: LoaderData = {
@@ -29,6 +30,7 @@ const baseLoader: LoaderData = {
     { id: "t2", name: "チーム改善" },
   ],
   unresolved: [],
+  unresolvedCount: 0,
 };
 
 const unresolvedStar: StarListItem = {
@@ -235,7 +237,7 @@ describe("画面 1（書く）", () => {
         path: "/",
         // biome-ignore lint/suspicious/noExplicitAny: stub の Component 型は実 route と差異がある
         Component: Home as any,
-        loader: () => ({ ...baseLoader, unresolved: [...stored] }),
+        loader: () => ({ ...baseLoader, unresolved: [...stored], unresolvedCount: stored.length }),
         HydrateFallback: () => null,
       },
       {
@@ -372,7 +374,7 @@ describe("画面 1（書く）", () => {
   });
 
   it("未解決の問題を並べ、詳細と一覧（未解決）へのリンクを出す", async () => {
-    renderHome({ loaderData: { unresolved: [unresolvedStar] } });
+    renderHome({ loaderData: { unresolved: [unresolvedStar], unresolvedCount: 1 } });
 
     expect(await screen.findByRole("link", { name: "本番の p99 が 800ms に悪化" })).toHaveAttribute(
       "href",
@@ -386,6 +388,14 @@ describe("画面 1（書く）", () => {
       "href",
       "/stars?filter=unresolved",
     );
+  });
+
+  // 画面 1 には先頭の数件しか並べないが、件数は未解決の総数を出す。
+  it("件数は並べた数ではなく未解決の総数を出す", async () => {
+    renderHome({ loaderData: { unresolved: [unresolvedStar], unresolvedCount: 8 } });
+    expect(
+      await screen.findByRole("heading", { name: "いま抱えている問題 8" }),
+    ).toBeInTheDocument();
   });
 
   it("プロジェクト 0 件なら作成フォームを出し、プロジェクト作成を送る", async () => {

@@ -64,7 +64,7 @@ export function StarDetail({ star, tags }: { star: StarDetailData; tags: IntakeT
       <div>
         <BackLink
           fallback="/stars"
-          className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs"
+          className="text-muted-foreground hover:text-foreground -my-1 inline-flex items-center gap-1 py-1 text-xs"
         >
           <ChevronLeft className="size-3.5" />
           STAR 一覧

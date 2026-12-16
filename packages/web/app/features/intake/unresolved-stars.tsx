@@ -5,7 +5,7 @@ import type { StarListItem } from "~/features/stars/star-list";
 import { StarStateBadge } from "~/features/stars/star-state-badge";
 
 /** 画面 1 の上に置く「未解決の問題」。解決したら A/R を足しに行けるよう、詳細へつなぐ。 */
-export function UnresolvedStars({ stars }: { stars: StarListItem[] }) {
+export function UnresolvedStars({ stars, total }: { stars: StarListItem[]; total: number }) {
   if (stars.length === 0) {
     return (
       <p className="text-muted-foreground py-8 text-center text-sm">
@@ -18,7 +18,7 @@ export function UnresolvedStars({ stars }: { stars: StarListItem[] }) {
     <section className="flex flex-col gap-2" aria-labelledby="unresolved-heading">
       <div className="flex items-baseline justify-between gap-2">
         <h2 id="unresolved-heading" className="text-muted-foreground text-xs">
-          いま抱えている問題 <span className="tabular-nums">{stars.length}</span>
+          いま抱えている問題 <span className="tabular-nums">{total}</span>
         </h2>
         {/* タップ領域 24px 以上（WCAG 2.5.8 AA）。横に負マージンを使うと右端で親からはみ出す。 */}
         <Link
