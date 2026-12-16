@@ -6,7 +6,7 @@ import { TagBadge } from "~/components/entity-badge";
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { tagActionSchema } from "~/features/tags/schema";
-import { memoExcerpt } from "~/lib/memo-excerpt";
+import { excerpt } from "~/lib/excerpt";
 
 /** タグ管理画面の表示用アイテム（route loader が整形して渡す）。 */
 export type TagListItem = {
@@ -130,7 +130,7 @@ function TagRow({ tag }: { tag: TagListItem }) {
                 to={`/memos/${memo.id}/star`}
                 className="text-primary text-sm underline-offset-4 hover:underline"
               >
-                {memoExcerpt(memo.body)}
+                {excerpt(memo.body)}
               </Link>
             </li>
           ))}
