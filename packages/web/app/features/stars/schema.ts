@@ -57,6 +57,14 @@ export function starTitle(star: StarFields): string {
   return first ? excerpt(first) : "";
 }
 
+/** 見出しにした項目の次に書かれている項目を、頭文字付きで返す。一覧の補足行に使う。 */
+export function starSubtitle(star: StarFields): { letter: string; text: string } | null {
+  const filled = STAR_KEYS.filter((k) => isFilled(star[k]));
+  const next = filled[1];
+  if (!next) return null;
+  return { letter: STAR_FIELD_LABELS[next].letter, text: excerpt(star[next] ?? "") };
+}
+
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** 作業ログの末尾に、ブラウザのローカル時刻（`MM/DD HH:mm`）で始まる行を足す。 */

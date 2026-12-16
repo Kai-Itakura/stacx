@@ -1,6 +1,12 @@
 import { parseWithZod } from "@conform-to/zod/v4";
 import { describe, expect, it } from "vitest";
-import { appendNoteLine, starCreateFormSchema, starEditFormSchema, starTitle } from "./schema";
+import {
+  appendNoteLine,
+  starCreateFormSchema,
+  starEditFormSchema,
+  starSubtitle,
+  starTitle,
+} from "./schema";
 
 const form = (entries: [string, string][]) => {
   const fd = new FormData();
@@ -88,5 +94,19 @@ describe("appendNoteLine", () => {
 
   it("末尾がすでに改行なら改行を重ねない", () => {
     expect(appendNoteLine("09/08 10:00 調査\n", at)).toBe("09/08 10:00 調査\n09/09 07:05 ");
+  });
+});
+
+describe("starSubtitle", () => {
+  it("見出しにした項目の次に書かれている項目を、頭文字付きで返す", () => {
+    expect(
+      starSubtitle({ situation: "p99 が悪化", task: null, action: null, result: "280ms に改善" }),
+    ).toEqual({ letter: "R", text: "280ms に改善" });
+  });
+
+  it("見出しの項目しか書かれていなければ null", () => {
+    expect(starSubtitle({ situation: "p99 が悪化", task: " ", action: null, result: null })).toBe(
+      null,
+    );
   });
 });

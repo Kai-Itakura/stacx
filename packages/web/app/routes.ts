@@ -3,6 +3,7 @@ import { index, layout, prefix, type RouteConfig, route } from "@react-router/de
 export default [
   layout("routes/app-layout.tsx", [
     index("routes/home.tsx"),
+    route("stars", "routes/stars.tsx"),
     route("memos", "routes/memos.tsx"),
     route("memos/:id/edit", "routes/memos.$id.edit.tsx"),
     route("memos/:id/star", "routes/memos.$id.star.tsx"),
