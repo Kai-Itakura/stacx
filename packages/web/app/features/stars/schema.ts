@@ -41,15 +41,23 @@ export const starCreateFormSchema = z
   })
   .refine(hasAnyField, anyFieldRequired);
 
+/** STAR 詳細の編集フォームの項目。zod は refine 済みのスキーマを extend できないため、refine 前を別に持つ。 */
+export const starEditFormObject = z.object({
+  ...starFields,
+  notes: z.string().optional(),
+  // API は tagIds が absent だとタグを変更しないため、全解除を伝えられるよう空配列に倒す。
+  tagIds: z.array(z.string()).default([]),
+});
+
+/** S/T/A/R のいずれか 1 つは書かれている、という STAR の不変条件をスキーマに足す。 */
+export function requireAnyStarField<T extends z.ZodType<Partial<Record<StarKey, string>>>>(
+  schema: T,
+) {
+  return schema.refine(hasAnyField, anyFieldRequired);
+}
+
 /** STAR 詳細の編集フォームの検証スキーマ（client/server 共用）。 */
-export const starEditFormSchema = z
-  .object({
-    ...starFields,
-    notes: z.string().optional(),
-    // API は tagIds が absent だとタグを変更しないため、全解除を伝えられるよう空配列に倒す。
-    tagIds: z.array(z.string()).default([]),
-  })
-  .refine(hasAnyField, anyFieldRequired);
+export const starEditFormSchema = requireAnyStarField(starEditFormObject);
 
 /** S/T/A/R のうち最初に書かれている項目の先頭行を、STAR の見出しにする。 */
 export function starTitle(star: StarFields): string {
