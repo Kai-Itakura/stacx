@@ -5,6 +5,11 @@ import { beforeAll, describe, expect, it } from "vitest";
 // setup が全マイグレーションを当てる env.DB とは別の MIGRATION_DB を使い、0005 まで当てた状態から始める。
 const EXPAND_PREFIX = "0006_";
 
+// SQLite の trim() は既定で半角スペースしか削らない。アプリは JS の trim() で空判定するため、
+// 「空か」を SQLite 側で問うときは JS が削る空白類を明示する必要がある。0006 と同じ集合。
+const BLANK_CHARS =
+  "' ' || char(9) || char(10) || char(11) || char(12) || char(13) || char(160) || char(12288)";
+
 const db = env.MIGRATION_DB;
 
 type StarRow = {
@@ -60,6 +65,16 @@ async function seedBeforeExpand() {
     db.prepare(
       "INSERT INTO star_logs (id, user_id, memo_id, situation, status, created_at, updated_at) VALUES ('s_empty', 'u1', 'm_empty_log', '  ', 'draft', 200, 2000)",
     ),
+    // star_logs の 4 項目が半角スペース以外の空白（改行 / タブ / 全角スペース）だけの行。
+    // SQLite の trim() は既定で半角スペースしか削らないため、アプリの判定と食い違いやすい。
+    db.prepare(
+      "INSERT INTO memos (id, user_id, project_id, body, created_at, updated_at) VALUES ('m_ws_log', 'u1', 'p1', '本文E', 100, 1000)",
+    ),
+    db
+      .prepare(
+        "INSERT INTO star_logs (id, user_id, memo_id, situation, task, action, result, status, created_at, updated_at) VALUES ('s_ws', 'u1', 'm_ws_log', ?, ?, ?, ?, 'draft', 200, 2000)",
+      )
+      .bind("\n", "\t", "\u3000", "\r\n"),
 
     db.prepare("INSERT INTO memo_tags (memo_id, tag_id) VALUES ('m_full', 't1')"),
     db.prepare("INSERT INTO memo_tags (memo_id, tag_id) VALUES ('m_full', 't2')"),
@@ -89,7 +104,13 @@ describe("0006: memos / star_logs / memo_tags を stars / star_tags へ写す", 
 
   it("Memo 1 件につき、同じ id の STAR が 1 件できる", async () => {
     const ids = await db.prepare("SELECT id FROM stars ORDER BY id").all<{ id: string }>();
-    expect(ids.results.map((r) => r.id)).toEqual(["m_empty_log", "m_full", "m_partial", "m_plain"]);
+    expect(ids.results.map((r) => r.id)).toEqual([
+      "m_empty_log",
+      "m_full",
+      "m_partial",
+      "m_plain",
+      "m_ws_log",
+    ]);
   });
 
   it("STAR 化済みの Memo は S/T/A/R を star_logs から、本文を作業ログへ写す", async () => {
@@ -139,12 +160,24 @@ describe("0006: memos / star_logs / memo_tags を stars / star_tags へ写す", 
     });
   });
 
+  it("空白だけの star_logs は、半角スペース以外でも未 STAR 化と同じに扱う", async () => {
+    expect(await findStar("m_ws_log")).toMatchObject({
+      situation: null,
+      task: null,
+      action: null,
+      result: "本文E",
+      notes: null,
+    });
+  });
+
   it("すべての STAR が 4 項目のうち少なくとも 1 つを持つ", async () => {
     const empty = await db
       .prepare(
         `SELECT count(*) AS n FROM stars
-         WHERE coalesce(trim(situation), '') = '' AND coalesce(trim(task), '') = ''
-           AND coalesce(trim(action), '') = '' AND coalesce(trim(result), '') = ''`,
+         WHERE trim(
+           coalesce(situation, '') || coalesce(task, '') || coalesce(action, '') || coalesce(result, ''),
+           ${BLANK_CHARS}
+         ) = ''`,
       )
       .first<{ n: number }>();
     expect(empty?.n).toBe(0);
@@ -162,8 +195,8 @@ describe("0006: memos / star_logs / memo_tags を stars / star_tags へ写す", 
   });
 
   it("古いテーブルは消さずに残す（Contract は別のマイグレーション）", async () => {
-    expect(await countRows("memos")).toBe(4);
-    expect(await countRows("star_logs")).toBe(3);
+    expect(await countRows("memos")).toBe(5);
+    expect(await countRows("star_logs")).toBe(4);
     expect(await countRows("memo_tags")).toBe(3);
   });
 });

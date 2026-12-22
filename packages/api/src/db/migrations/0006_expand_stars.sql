@@ -47,12 +47,15 @@ FROM (
 		sl.`action` AS `a`,
 		sl.`result` AS `r`,
 		sl.`updated_at` AS `log_updated_at`,
-		(
-			coalesce(trim(sl.`situation`), '') <> ''
-			OR coalesce(trim(sl.`task`), '') <> ''
-			OR coalesce(trim(sl.`action`), '') <> ''
-			OR coalesce(trim(sl.`result`), '') <> ''
-		) AS `starred`
+		-- SQLite の trim() は既定で半角スペースしか削らないが、アプリは JS の trim() で空を
+		-- 判定する。削る空白類を明示しないと、改行だけの項目を記入済みと読み、本文が Result に
+		-- 入らないまま 1 項目も埋まっていない STAR ができる（ADR 0009 がこの規則を置いた理由）。
+		-- 4 項目を連結してから両端を削るのは、全項目が空白だけのときだけ空文字になるため。
+		trim(
+			coalesce(sl.`situation`, '') || coalesce(sl.`task`, '')
+				|| coalesce(sl.`action`, '') || coalesce(sl.`result`, ''),
+			' ' || char(9) || char(10) || char(11) || char(12) || char(13) || char(160) || char(12288)
+		) <> '' AS `starred`
 	FROM `memos` m
 	LEFT JOIN `star_logs` sl ON sl.`memo_id` = m.`id`
 );
