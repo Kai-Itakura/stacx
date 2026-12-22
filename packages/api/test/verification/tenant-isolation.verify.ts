@@ -1,7 +1,4 @@
 import { describe, expect, it } from "vitest";
-import * as memoModule from "../../src/memo/memo";
-import { createMemo, deleteMemo, getMemo, listMemos, updateMemo } from "../../src/memo/memo";
-import { createMemoSchema, updateMemoSchema } from "../../src/memo/request-schema";
 import * as projectModule from "../../src/project/project";
 import {
   createProject,
@@ -11,9 +8,9 @@ import {
   updateProject,
 } from "../../src/project/project";
 import { createProjectSchema, updateProjectSchema } from "../../src/project/request-schema";
-import { upsertStarSchema } from "../../src/star/request-schema";
+import { createStarSchema, updateStarSchema } from "../../src/star/request-schema";
 import * as starModule from "../../src/star/star";
-import { getStarLog, upsertStarLog } from "../../src/star/star";
+import { createStar, deleteStar, getStar, listStars, updateStar } from "../../src/star/star";
 import { createTagSchema, updateTagSchema } from "../../src/tag/request-schema";
 import * as tagModule from "../../src/tag/tag";
 import { createTag, deleteTag, listTags, updateTag } from "../../src/tag/tag";
@@ -31,12 +28,11 @@ import {
  * 検証する性質:
  *   ある User の操作が、他の User が持つ行を読むことも変えることもない。
  *
- * 破れたときの害: 他人の 1 分メモ・STAR・案件名（職務経歴の素材）が読まれる、
- * または消される。
+ * 破れたときの害: 他人の STAR・案件名（職務経歴の素材）が読まれる、または消される。
  *
  * 走査する範囲（この範囲については網羅的、外側は未検証）:
  *   - テナント 2 件、各テーブル 1 行ずつの世界
- *   - 4 ドメイン（project / tag / memo / star）の公開関数すべて
+ *   - 3 ドメイン（project / tag / star）の公開関数すべて
  *   - 各関数が受け取れる ID スロットそれぞれに victim / attacker の ID を入れた全組み合わせ
  *   - 1 リクエストずつの逐次実行（同時実行は範囲外）
  */
@@ -67,12 +63,20 @@ const deniedReason =
     r.ok === false &&
     reasons.includes((r as unknown as { reason: string }).reason);
 
+/** S/T/A/R は 1 項目以上の入力が要るので、書き込み系の入力はこの 4 項目を埋める。 */
+const starFields = {
+  situation: "上書き-S",
+  task: "上書き-T",
+  action: "上書き-A",
+  result: "上書き-R",
+};
+
 function buildCases(w: World): Case[] {
   const v = w.victim;
   const a = w.attacker;
   const projectIds = [of("victim", v.projectId), of("attacker", a.projectId)];
   const tagIds = [of("victim", v.tagId), of("attacker", a.tagId)];
-  const memoIds = [of("victim", v.memoId), of("attacker", a.memoId)];
+  const starIds = [of("victim", v.starId), of("attacker", a.starId)];
 
   return [
     // --- 自分の行しか作らない ---
@@ -102,9 +106,9 @@ function buildCases(w: World): Case[] {
     },
     { op: "listTags", slots: [], call: (actor) => listTags(db, actor), denied: () => false },
     {
-      op: "listMemos",
+      op: "listStars",
       slots: [projectIds],
-      call: (actor, [projectId]) => listMemos(db, actor, { projectId: projectId as string }),
+      call: (actor, [projectId]) => listStars(db, actor, { projectId: projectId as string }),
       denied: (r) => Array.isArray(r) && r.length === 0,
     },
     // --- 単体取得・更新・削除 ---
@@ -141,64 +145,35 @@ function buildCases(w: World): Case[] {
       denied: notFoundResult,
     },
     {
-      op: "getMemo",
-      slots: [memoIds],
-      call: (actor, [id]) => getMemo(db, actor, id as string),
+      op: "getStar",
+      slots: [starIds],
+      call: (actor, [id]) => getStar(db, actor, id as string),
       denied: notFoundResult,
     },
     {
-      op: "deleteMemo",
-      slots: [memoIds],
-      call: (actor, [id]) => deleteMemo(db, actor, id as string),
+      op: "deleteStar",
+      slots: [starIds],
+      call: (actor, [id]) => deleteStar(db, actor, id as string),
       denied: notFoundResult,
     },
     // --- 他人の ID を入力に混ぜられる関数 ---
     {
-      op: "createMemo",
+      op: "createStar",
       slots: [projectIds, tagIds],
       call: (actor, [projectId, tagId]) =>
-        createMemo(db, actor, createMemoSchema.parse({ body: "本文", projectId, tagIds: [tagId] })),
+        createStar(
+          db,
+          actor,
+          createStarSchema.parse({ ...starFields, projectId, tagIds: [tagId] }),
+        ),
       denied: deniedReason("project_not_found", "tag_not_found"),
     },
     {
-      op: "updateMemo",
-      slots: [
-        memoIds,
-        [of("attacker", undefined), ...projectIds],
-        [of("attacker", undefined), ...tagIds.map((t) => of(t.owner, [t.value]))],
-      ],
-      call: (actor, [id, projectId, ids]) =>
-        updateMemo(
-          db,
-          actor,
-          id as string,
-          updateMemoSchema.parse({ body: "更新", projectId, tagIds: ids }),
-        ),
-      denied: deniedReason("not_found", "project_not_found", "tag_not_found"),
-    },
-    {
-      op: "getStarLog",
-      slots: [memoIds],
-      call: (actor, [memoId]) => getStarLog(db, actor, memoId as string),
-      denied: deniedReason("memo_not_found"),
-    },
-    {
-      op: "upsertStarLog",
-      slots: [memoIds],
-      call: (actor, [memoId]) =>
-        upsertStarLog(
-          db,
-          actor,
-          memoId as string,
-          upsertStarSchema.parse({
-            situation: "上書き",
-            task: "上書き",
-            action: "上書き",
-            result: "上書き",
-            status: "complete",
-          }),
-        ),
-      denied: deniedReason("memo_not_found"),
+      op: "updateStar",
+      slots: [starIds, [of("attacker", undefined), ...tagIds.map((t) => of(t.owner, [t.value]))]],
+      call: (actor, [id, ids]) =>
+        updateStar(db, actor, id as string, updateStarSchema.parse({ ...starFields, tagIds: ids })),
+      denied: deniedReason("not_found", "tag_not_found"),
     },
   ];
 }
@@ -220,12 +195,14 @@ function required<T>(value: T | undefined, what: string): T {
 const label = (combo: Choice<unknown>[]) =>
   combo.length === 0 ? "(引数なし)" : combo.map((c) => c.owner).join(" / ");
 
+const emptyTenant = (): Tenant => ({ userId: "", projectId: "", tagId: "", starId: "" });
+
 describe("テナント分離: attacker は victim の行を読めも変えもしない", () => {
   // ケース表を 1 度だけ展開して、世界を作る前に件数とラベルを確定させる。
-  const plan = buildCases({
-    victim: { userId: "", projectId: "", tagId: "", memoId: "", starId: "" } as Tenant,
-    attacker: { userId: "", projectId: "", tagId: "", memoId: "", starId: "" } as Tenant,
-  }).map((c) => ({ op: c.op, combos: product(c.slots).length }));
+  const plan = buildCases({ victim: emptyTenant(), attacker: emptyTenant() }).map((c) => ({
+    op: c.op,
+    combos: product(c.slots).length,
+  }));
 
   for (const [index, entry] of plan.entries()) {
     describe(entry.op, () => {
@@ -278,17 +255,14 @@ describe("テナント分離: attacker は victim の行を読めも変えもし
  * これが無いと「検証していない関数がある」ことに気づけない。
  */
 describe("網羅ガード", () => {
-  it("4 ドメインの公開関数がすべてケース表にある", () => {
-    const exported = [projectModule, tagModule, memoModule, starModule].flatMap((m) =>
+  it("3 ドメインの公開関数がすべてケース表にある", () => {
+    const exported = [projectModule, tagModule, starModule].flatMap((m) =>
       Object.entries(m)
         .filter(([, value]) => typeof value === "function")
         .map(([name]) => name),
     );
     const covered = new Set(
-      buildCases({
-        victim: { userId: "", projectId: "", tagId: "", memoId: "", starId: "" } as Tenant,
-        attacker: { userId: "", projectId: "", tagId: "", memoId: "", starId: "" } as Tenant,
-      }).map((c) => c.op),
+      buildCases({ victim: emptyTenant(), attacker: emptyTenant() }).map((c) => c.op),
     );
     expect(exported.filter((name) => !covered.has(name))).toEqual([]);
   });
