@@ -38,5 +38,8 @@ jobs:
       - name: Test (api, coverage)
         run: pnpm --filter @stacx/api test:coverage
 
+      - name: Verify (tenant isolation)
+        run: pnpm --filter @stacx/api verify:tenant-isolation
+
       - name: Test (web)
         run: pnpm --filter @stacx/web test

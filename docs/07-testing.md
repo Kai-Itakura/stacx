@@ -116,7 +116,8 @@ pnpm --filter @stacx/api test:coverage   # カバレッジ計測 + しきい値�
 1. `biome ci .`（lint + format 検証、書き込みなし）
 2. `pnpm -r typecheck`（worker + 設定ファイル）
 3. `pnpm --filter @stacx/api test:coverage`（api のテスト + カバレッジしきい値）
-4. `pnpm --filter @stacx/web test`（web のテスト。しきい値は設けていない）
+4. `pnpm --filter @stacx/api verify:tenant-isolation`（テナント分離の網羅検証。`.claude/skills/verify-tenant-isolation`）
+5. `pnpm --filter @stacx/web test`（web のテスト。しきい値は設けていない）
 
 `main` は ruleset で `ci` を必須チェックにしているため、失敗すると `main` へマージできない。`stg` には必須チェックが無い。
 
