@@ -53,7 +53,7 @@ api / web とも **Cloudflare Workers**（web も Pages ではなく Workers。`
 
 ### 自動デプロイ（既定）
 
-`.github/workflows/deploy.yml` が CI（Biome / typecheck / test）の成功に相乗りして動く。
+`.github/workflows/deploy.yml` が CI（Biome / typecheck / test / テナント分離検証）の成功に相乗りして動く。
 **デプロイ先はブランチで決まる**。
 
 | ブランチ | デプロイ先 |

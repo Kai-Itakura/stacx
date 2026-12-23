@@ -1,7 +1,7 @@
 {
   "name": "StacX",
   "short_name": "StacX",
-  "description": "1 分メモから職務経歴書へ",
+  "description": "問題と解決を STAR で残し、職務経歴書へ",
   "lang": "ja",
   "start_url": "/",
   "scope": "/",

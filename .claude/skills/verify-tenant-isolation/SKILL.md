@@ -1,6 +1,6 @@
 ---
 name: verify-tenant-isolation
-description: StacX の api ドメイン層（project / tag / memo / star）について「ある User の操作が他人の行を読みも変えもしない」ことを、2 テナントの世界と全 ID 組み合わせで網羅的に検査する。packages/api/src の project / tag / memo / star / db/schema.ts を変更したとき、マルチテナント境界やデータ漏洩が気になるとき、新しいドメイン関数を足したときに使う。
+description: StacX の api ドメイン層（project / tag / star）について「ある User の操作が他人の行を読みも変えもしない」ことを、2 テナントの世界と全 ID 組み合わせで網羅的に検査する。packages/api/src の project / tag / star / db/schema.ts を変更したとき、マルチテナント境界やデータ漏洩が気になるとき、新しいドメイン関数を足したときに使う。
 ---
 
 # テナント分離の検証（StacX api）
@@ -9,7 +9,7 @@ description: StacX の api ドメイン層（project / tag / memo / star）に�
 
 **ある User の操作は、他の User が持つ行を読むことも変えることもない。**
 
-破れたときの害: 他人の 1 分メモ・STAR・案件名（職務経歴の素材そのもの）が読まれる、
+破れたときの害: 他人の STAR・案件名（職務経歴の素材そのもの）が読まれる、
 または書き換え・削除される。StacX は 1 つの D1 を全 User で共有していて、分離は
 WHERE 句の `userId` 条件だけに乗っているので、1 箇所の抜けがそのまま漏洩になる。
 
@@ -17,8 +17,11 @@ WHERE 句の `userId` 条件だけに乗っているので、1 箇所の抜け�
 
     cd packages/api && pnpm verify:tenant-isolation
 
-3〜5 秒、47 ケース。`pnpm test` には含まれない（`*.test.ts` しか拾わないため）ので、
+3〜4 秒、31 ケース。`pnpm test` には含まれない（`*.test.ts` しか拾わないため）ので、
 下の「対象コード」を触ったら明示的に走らせること。
+
+CI（`.github/workflows/ci.yml`）でも同じコマンドが走る。手元で流し忘れても落ちるが、
+`deploy.yml` が CI の成功に相乗りしているため、落ちればデプロイも止まる。
 
 ## 何をどこまで検査しているか
 
@@ -27,9 +30,9 @@ WHERE 句の `userId` 条件だけに乗っているので、1 箇所の抜け�
 走査範囲（**この範囲については網羅的**、外は未検証）:
 
 - テナント 2 件（victim / attacker）。各テーブルに 1 行ずつ持つ世界
-- `project` / `tag` / `memo` / `star` の**公開関数すべて**
+- `project` / `tag` / `star` の**公開関数すべて**
 - 各関数が受け取れる ID スロットそれぞれに victim / attacker の ID を入れた**全組み合わせ**
-  （例: `updateMemo` は memoId × projectId × tagIds で 18 通り）
+  （例: `updateStar` は starId × tagIds で 6 通り、`createStar` は projectId × tagIds で 4 通り）
 - attacker として呼び、3 点を毎回確認する
   1. victim の ID を 1 つでも含む呼び出しが**拒否**される（`not_found` 系を返す）
   2. victim の行が**1 バイトも変わらない**（全テーブルの行単位スナップショット比較）
@@ -42,16 +45,18 @@ WHERE 句の `userId` 条件だけに乗っているので、1 箇所の抜け�
 - HTTP 層（`authMiddleware` が `c.var.user.id` を正しく渡すこと）。ここはドメイン関数に
   渡る `userId` が正しい前提で、関数の内側だけを見ている
 - `auth/`（Session 発行・Cookie・OIDC）
+- `memos` / `star_logs` / `memo_tags`。ADR 0009 の Expand / Contract で写し元として残しているだけで、
+  触るドメイン関数がもう無い（Contract のマイグレーションで消える）
 
 ## 結果の読み方
 
 落ちたらメッセージがそのまま反例になる。3 つの形がある。
 
 - `... が拒否されなかった: {...}` — 所有チェックが効いていない。括弧内は attacker に返った他人の行
-- `... が victim の行に触れた: memo_tags(01...) が変更された: ... → ...` — 破壊的書き込みが他人の行に届いた
+- `... が victim の行に触れた: star_tags(01...) が変更された: ... → ...` — 破壊的書き込みが他人の行に届いた
 - `... の戻り値が victim の "..." を含む` — 一覧や単体取得から他人のデータが漏れている
 
-`[victim / attacker / attacker]` はスロットごとの持ち主で、左から
+`[victim / attacker]` はスロットごとの持ち主で、左から
 ケース表（`test/verification/tenant-isolation.verify.ts` の `slots`）の並び順。
 
 **落ちたら、それは発見であって検証の不具合ではない。** 性質やケース表を緩めて通すのではなく、
@@ -60,7 +65,7 @@ WHERE 句の `userId` 条件だけに乗っているので、1 箇所の抜け�
 
 ## 網羅ガード
 
-`describe("網羅ガード")` が 4 ドメインの公開関数一覧とケース表を突き合わせる。
+`describe("網羅ガード")` が 3 ドメインの公開関数一覧とケース表を突き合わせる。
 **新しいドメイン関数を足してケース表に書かないと落ちる。** これは想定どおりの落ち方で、
 `test/verification/tenant-isolation.verify.ts` の `buildCases` にケースを 1 つ足して直す。
 追加するときに決めるのは 2 つだけ:
@@ -84,14 +89,13 @@ WHERE 句の `userId` 条件だけに乗っているので、1 箇所の抜け�
 |---|---|
 | `packages/api/src/project/project.ts` | `createProject` / `listProjects` / `getProject` / `updateProject` / `deleteProject` |
 | `packages/api/src/tag/tag.ts` | `createTag` / `listTags` / `updateTag` / `deleteTag` |
-| `packages/api/src/memo/memo.ts` | `createMemo` / `listMemos` / `getMemo` / `updateMemo` / `deleteMemo`（内部の `ownsProject` / `ownsAllTags` 含む） |
-| `packages/api/src/star/star.ts` | `getStarLog` / `upsertStarLog`（内部の `ownsMemo` 含む） |
-| `packages/api/src/db/schema.ts` | `users` / `projects` / `tags` / `memos` / `memo_tags` / `star_logs` の `user_id` と FK cascade |
+| `packages/api/src/star/star.ts` | `createStar` / `listStars` / `getStar` / `updateStar` / `deleteStar`（内部の `ownsProject` / `ownsAllTags` 含む） |
+| `packages/api/src/db/schema.ts` | `users` / `projects` / `tags` / `stars` / `star_tags` の `user_id` と FK cascade |
 
-**最後にコードとの一致を確認したコミット: `10c10734dfab1038b7fe60bbee529d067d09232b`**
+**最後にコードとの一致を確認したコミット: `5767e86ffaa2dcc1528cf433d27a2fb691a3980a`**
 
 このコミットより後に上の表のファイルが変わっているなら、検証がいまのコードを
-describe できているか確かめ直すこと（`git diff 10c10734..HEAD -- packages/api/src/project packages/api/src/tag packages/api/src/memo packages/api/src/star packages/api/src/db/schema.ts`）。
+describe できているか確かめ直すこと（`git diff 5767e86f..HEAD -- packages/api/src/project packages/api/src/tag packages/api/src/star packages/api/src/db/schema.ts`）。
 確認できたらこの行のコミットを進める。**走って通っただけで進めないこと** — 関数が増えたり
 所有の持ち方が変わったりしたときは、通っていても検証が追いついていないことがある。
 

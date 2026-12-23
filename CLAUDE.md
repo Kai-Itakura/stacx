@@ -6,7 +6,7 @@
 
 pnpm workspace。`packages/web`（React Router v8 + shadcn/ui + Conform）と `packages/api`（Hono on Workers + Drizzle + D1）。web は `/api/*` を Service Binding で api に中継する同一オリジン構成。認証は Google OIDC のみ（Phase 1）。
 
-Phase 1（MVP）。画面 1〜3（インテーク `/`、プロジェクト `/projects`、STAR `/memos`）とタグ管理 `/tags` は実装済み、画面 4（レジュメ `/resume`）は未着手。マルチテナントを意識しつつ過剰実装はしない。
+Phase 1（MVP）。画面 1〜3（書く `/`、プロジェクト `/projects`、STAR `/stars`）とタグ管理 `/tags` は実装済み、画面 4（レジュメ `/resume`）は未着手。マルチテナントを意識しつつ過剰実装はしない。
 
 ## 作業ガイドライン
 
@@ -35,6 +35,6 @@ Phase 1（MVP）。画面 1〜3（インテーク `/`、プロジェクト `/pro
 | 認証を触る | `docs/05-auth.md`、ADR 0002 / 0003 / 0004 |
 | なぜこの設計か | `docs/adr/` |
 | 画面の見た目を確認する | `.claude/skills/design-review` |
-| api の project / tag / memo / star / スキーマを変える | `.claude/skills/verify-tenant-isolation` — テナント分離を `pnpm verify:tenant-isolation` で検査する |
+| api の project / tag / star / スキーマを変える | `.claude/skills/verify-tenant-isolation` — テナント分離を `pnpm verify:tenant-isolation` で検査する |
 
 その他: `01-product-vision`（スコープ）、`02-tech-stack`（選定理由）、`04-screens`（画面仕様）。

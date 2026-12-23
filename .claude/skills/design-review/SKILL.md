@@ -70,7 +70,7 @@ node .claude/skills/design-review/scripts/review.mjs --session "$SID"
 | オプション | 既定 | 用途 |
 |---|---|---|
 | `--session <id>` | 必須 | セッション ID |
-| `--pages a,b,c` | `/`,`/memos`,`/projects`,`/projects/p_review`,`/projects/new` | 対象パス |
+| `--pages a,b,c` | `/`,`/stars`,`/stars/s_review_1`,`/projects`,`/projects/p_review`,`/projects/new` | 対象パス |
 | `--viewports 390x844,1440x900` | SP 390×844 / PC 1440×900 / 375 / 320 | `WxH` のカンマ区切り |
 | `--out <dir>` | scratchpad 配下 | 出力先 |
 | `--base <url>` | `http://localhost:5173` | 接続先 |

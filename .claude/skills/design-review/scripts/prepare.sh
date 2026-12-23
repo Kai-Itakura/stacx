@@ -35,8 +35,10 @@ SEED="$(mktemp -t stacx-design-review-seed-XXXXXX.sql)"
 trap 'rm -f "$SEED"' EXIT
 
 # 注意: tags テーブルに updated_at は無い（schema.ts を参照）。
-# 依存順に消す: memo_tags → memos → tags/projects → user_identities/sessions → users
+# 依存順に消す: star_tags/stars・旧 memo_tags/memos → tags/projects → user_identities/sessions → users
 cat > "$SEED" <<SQL
+DELETE FROM star_tags;
+DELETE FROM stars;
 DELETE FROM memo_tags;
 DELETE FROM memos;
 DELETE FROM tags;
@@ -64,15 +66,20 @@ VALUES ('$PROJECT_ID', '$USER_ID', '工場生産管理システム', $START_DATE
 INSERT INTO tags (id, user_id, name, created_at)
 VALUES ('t_eff', '$USER_ID', '効率化', $NOW), ('t_tech', '$USER_ID', '技術選定', $NOW);
 
-INSERT INTO memos (id, user_id, project_id, body, created_at, updated_at) VALUES
- ('m_review_1', '$USER_ID', '$PROJECT_ID',
-  'D1 のバッチ書き込みで整合性を担保した
-memo_tags の delete/insert を db.batch で 1 原子操作にまとめ、途中失敗でタグだけ消える状態を防いだ。', $NOW, $NOW),
- ('m_review_2', '$USER_ID', '$PROJECT_ID',
-  'LCP を 2.5s から 1.2s に改善
-画像の遅延読み込みとフォントの preload で初期描画を短縮。計測は Lighthouse。', $NOW, $NOW);
+-- 状態ごとに 1 件ずつ（未解決の問題 / 完成 / 解決中）。
+INSERT INTO stars (id, user_id, project_id, situation, task, action, result, notes, created_at, updated_at) VALUES
+ ('s_review_1', '$USER_ID', '$PROJECT_ID',
+  '3 日前のリリース以降、本番の p99 が 800ms に悪化', 'SLO の 500ms 以下に戻す', NULL, NULL,
+  '09/08 09:12 アラート発報。p99 812ms、SLO 500ms。
+09/10 14:02 遅いクエリを特定。インデックスが無い疑い。', $NOW, $NOW),
+ ('s_review_2', '$USER_ID', '$PROJECT_ID',
+  'LCP が 2.5s あり、モバイルの離脱率が高かった', 'LCP を 1.5s 以下にする',
+  '画像の遅延読み込みとフォントの preload を入れた', 'LCP を 2.5s から 1.2s に改善（Lighthouse）', NULL, $NOW, $NOW),
+ ('s_review_3', '$USER_ID', '$PROJECT_ID',
+  'タグの付け替えが途中で失敗すると、タグだけ消える', NULL,
+  'star_tags の delete/insert を db.batch で 1 原子操作にまとめた', NULL, NULL, $NOW, $NOW);
 
-INSERT INTO memo_tags (memo_id, tag_id) VALUES ('m_review_1', 't_tech'), ('m_review_2', 't_eff');
+INSERT INTO star_tags (star_id, tag_id) VALUES ('s_review_1', 't_tech'), ('s_review_2', 't_eff'), ('s_review_3', 't_tech');
 SQL
 
 cd packages/api
