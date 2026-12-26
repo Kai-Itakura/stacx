@@ -3,6 +3,7 @@
 ## 初期セットアップ
 
     # リポジトリクローン後
+    corepack enable         # package.json の packageManager の pnpm が使われるようにする
     pnpm install            # prepare で lefthook（pre-commit の Biome）も有効化される
 
     # Cloudflare 認証
@@ -14,6 +15,11 @@
     # api の secret（Git 管理外）
     cp packages/api/.dev.vars.example packages/api/.dev.vars
     # GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET / APP_BASE_URL=http://localhost:5173 を記入
+
+pnpm のバージョンは `package.json` の `packageManager` だけで固定する。pnpm 本体・corepack・
+`pnpm/action-setup` がいずれもこのフィールドを読むため、CI でも `version` は渡していない。
+固定より古い pnpm で `pnpm install` すると lockfile が作り直されるので、corepack を有効にしておくこと。
+`devEngines.packageManager` は併記すると pnpm が `packageManager` を無視するため置かない。
 
 リモート D1 の作成や secret 登録など環境の構築は `docs/08-deploy.md`。
 
