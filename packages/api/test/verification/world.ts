@@ -2,7 +2,7 @@ import { env } from "cloudflare:test";
 import { drizzle } from "drizzle-orm/d1";
 import { ulid } from "ulid";
 import * as schema from "../../src/db/schema";
-import { memos, memoTags, projects, starLogs, tags, users } from "../../src/db/schema";
+import { projects, stars, starTags, tags, users } from "../../src/db/schema";
 
 export const db = drizzle(env.DB, { schema });
 export type Db = typeof db;
@@ -12,7 +12,6 @@ export type Tenant = {
   userId: string;
   projectId: string;
   tagId: string;
-  memoId: string;
   starId: string;
 };
 
@@ -21,14 +20,13 @@ export type World = { victim: Tenant; attacker: Tenant };
 
 /**
  * テナント 1 件を、全テーブルに 1 行ずつ持つ状態で作る。
- * memo は project と tag の両方に紐づき、STAR ログも持つ（どの操作も対象行を持つ状態）。
+ * STAR は project と tag の両方に紐づく（どの操作も対象行を持つ状態）。
  */
 async function seedTenant(label: string): Promise<Tenant> {
   const now = new Date();
   const userId = ulid();
   const projectId = ulid();
   const tagId = ulid();
-  const memoId = ulid();
   const starId = ulid();
 
   await db.insert(users).values({ id: userId, createdAt: now, updatedAt: now, lastLoginAt: now });
@@ -41,35 +39,27 @@ async function seedTenant(label: string): Promise<Tenant> {
     updatedAt: now,
   });
   await db.insert(tags).values({ id: tagId, userId, name: `${label}-tag`, createdAt: now });
-  await db.insert(memos).values({
-    id: memoId,
-    userId,
-    projectId,
-    body: `${label}-body`,
-    createdAt: now,
-    updatedAt: now,
-  });
-  await db.insert(memoTags).values({ memoId, tagId });
-  await db.insert(starLogs).values({
+  await db.insert(stars).values({
     id: starId,
     userId,
-    memoId,
+    projectId,
     situation: `${label}-situation`,
     task: `${label}-task`,
     action: `${label}-action`,
     result: `${label}-result`,
-    status: "draft",
+    notes: `${label}-notes`,
     createdAt: now,
     updatedAt: now,
   });
+  await db.insert(starTags).values({ starId, tagId });
 
-  return { userId, projectId, tagId, memoId, starId };
+  return { userId, projectId, tagId, starId };
 }
 
 /** 世界を作り直す。各ケースは独立した世界で走らせる。 */
 export async function buildWorld(): Promise<World> {
   await db.delete(users);
-  await db.delete(memoTags);
+  await db.delete(starTags);
   return { victim: await seedTenant("victim"), attacker: await seedTenant("attacker") };
 }
 
@@ -88,24 +78,23 @@ export async function snapshotTenant(t: Tenant): Promise<Record<string, string>>
     with: {
       projects: true,
       tags: true,
-      memos: { with: { memoTags: true, starLog: true } },
+      stars: { with: { starTags: true } },
       identities: true,
       sessions: true,
     },
   });
   if (!user) return { "users(missing)": `victim ${t.userId} の User 行が消えている` };
 
-  const { projects: ps, tags: ts, memos: ms, identities, sessions, ...userRow } = user;
+  const { projects: ps, tags: ts, stars: ss, identities, sessions, ...userRow } = user;
   put("users", t.userId, userRow);
   for (const p of ps) put("projects", p.id, p);
   for (const tag of ts) put("tags", tag.id, tag);
   for (const i of identities) put("user_identities", i.id, i);
   for (const s of sessions) put("sessions", s.id, s);
-  for (const m of ms) {
-    const { memoTags: mt, starLog, ...memoRow } = m;
-    put("memos", m.id, memoRow);
-    put("memo_tags", m.id, mt);
-    if (starLog) put("star_logs", starLog.id, starLog);
+  for (const s of ss) {
+    const { starTags: st, ...starRow } = s;
+    put("stars", s.id, starRow);
+    put("star_tags", s.id, st);
   }
   return snap;
 }
@@ -133,14 +122,13 @@ export function secretsOf(t: Tenant): string[] {
     t.userId,
     t.projectId,
     t.tagId,
-    t.memoId,
     t.starId,
     "victim-project",
     "victim-tag",
-    "victim-body",
     "victim-situation",
     "victim-task",
     "victim-action",
     "victim-result",
+    "victim-notes",
   ];
 }

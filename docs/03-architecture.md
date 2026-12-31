@@ -13,7 +13,7 @@ stacx/
 │   │   │   ├── routes.ts        # ルート定義（routes/ と resources/ を登録）
 │   │   │   ├── routes/          # 画面ルート（loader + action + コンポーネント）
 │   │   │   ├── resources/       # UI を持たない action 専用ルート（fetcher の送信先）
-│   │   │   ├── features/        # 機能単位のコンポーネント・スキーマ（intake / memos / projects / tags）
+│   │   │   ├── features/        # 機能単位のコンポーネント・スキーマ（intake / stars / projects / tags）
 │   │   │   ├── components/      # 機能横断の UI（ui/ は shadcn/ui 生成物）
 │   │   │   ├── lib/             # API クライアント・認証・純粋な整形関数
 │   │   │   └── root.tsx
@@ -72,17 +72,17 @@ Cloudflare Workers ⇄ Google IdP (OIDC)
 
 ## データフロー例
 
-### 1. メモ作成のフロー
+### 1. STAR 作成のフロー
 
-1. ユーザー入力
-2. `fetcher.Form` → resource route `/resources/memos/create` の action
+1. ユーザー入力（画面 1 の Composer）
+2. `fetcher.Form` → resource route `/resources/stars/create` の action
 3. Hono RPC client 経由で API 呼び出し
-4. Hono Workers `/api/memos POST`
+4. Hono Workers `/api/stars POST`
 5. 認証ミドルウェアでセッション検証
 6. Zod バリデーション
-7. Drizzle で `INSERT INTO memos`
+7. Drizzle で `INSERT INTO stars`（タグがあれば `star_tags` と `db.batch` で原子化）
 8. D1 に保存
-9. レスポンス（メモオブジェクト）を返却
+9. レスポンス（作成した STAR の id）を返却
 10. React Router が loader を revalidate して一覧を更新
 
 ### 2. 認証フロー（OIDC/OAuth2）

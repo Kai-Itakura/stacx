@@ -145,7 +145,7 @@ export function IntakeChips({
                 setTagError(null);
               }}
               onKeyDown={(e) => {
-                // 伝播させると親フォーム（メモ本文）が送信される。
+                // 伝播させると親フォーム（Composer）が送信される。
                 if (e.key === "Enter") {
                   e.preventDefault();
                   e.stopPropagation();

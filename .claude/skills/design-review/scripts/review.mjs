@@ -9,7 +9,7 @@
  *   4. タップ領域の不足
  *
  * 使い方:
- *   node review.mjs --session <SESSION_ID> [--pages /,/memos] [--viewports 390x844,1440x900]
+ *   node review.mjs --session <SESSION_ID> [--pages /,/stars] [--viewports 390x844,1440x900]
  *                   [--base http://localhost:5173] [--out <dir>]
  */
 import { execSync } from "node:child_process";
@@ -31,7 +31,7 @@ if (!SESSION) {
   process.exit(1);
 }
 const BASE = arg("base", "http://localhost:5173");
-const PAGES = arg("pages", "/,/memos,/projects,/projects/p_review,/projects/new")
+const PAGES = arg("pages", "/,/stars,/stars/s_review_1,/projects,/projects/p_review,/projects/new")
   .split(",")
   .map((s) => s.trim())
   .filter(Boolean);

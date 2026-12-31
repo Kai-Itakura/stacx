@@ -138,8 +138,8 @@ pnpm deploy:staging
 
 1. `https://stacx.s-ita.workers.dev` を開く
 2. Google でログイン
-3. メモを作成（`/`）
-4. `/memos` で作成したメモが表示される
+3. STAR を作成（`/`）
+4. `/stars` で作成した STAR が表示される
 
 ---
 

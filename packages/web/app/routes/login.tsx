@@ -22,7 +22,9 @@ export default function Login() {
       </div>
       <div>
         <h1 className="text-2xl font-bold">StacX</h1>
-        <p className="text-muted-foreground mt-1 text-sm">1 分メモから職務経歴書へ</p>
+        <p className="text-muted-foreground mt-1 text-sm">
+          問題と解決を STAR で書き留め、職務経歴書へ
+        </p>
       </div>
       {/* api worker への直接遷移（web worker が /api/* を中継）。RR の Link ではなく素の遷移にする。 */}
       <a href="/api/auth/login/google" className={buttonVariants({ variant: "outline" })}>

@@ -1,4 +1,4 @@
-import { FolderKanban, LogOut, NotebookText, PenLine, Tags } from "lucide-react";
+import { FolderKanban, LogOut, PenLine, Sparkles, Tags } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import { THEME_ICON, ThemeToggle } from "~/components/theme-toggle";
@@ -16,8 +16,8 @@ import { THEME_ICON_LABEL, useTheme } from "~/lib/use-theme";
 type User = { name: string | null; email: string | null };
 
 const NAV_ITEMS = [
-  { to: "/", label: "メモ作成", tabLabel: "メモ作成", icon: PenLine, end: true },
-  { to: "/memos", label: "メモ一覧", tabLabel: "一覧", icon: NotebookText, end: false },
+  { to: "/", label: "書く", tabLabel: "書く", icon: PenLine, end: true },
+  { to: "/stars", label: "STAR", tabLabel: "STAR", icon: Sparkles, end: false },
   { to: "/projects", label: "プロジェクト", tabLabel: "PJ", icon: FolderKanban, end: false },
 ] as const;
 
