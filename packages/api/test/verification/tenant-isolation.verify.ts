@@ -107,8 +107,10 @@ function buildCases(w: World): Case[] {
     { op: "listTags", slots: [], call: (actor) => listTags(db, actor), denied: () => false },
     {
       op: "listStars",
-      slots: [projectIds],
-      call: (actor, [projectId]) => listStars(db, actor, { projectId: projectId as string }),
+      // 案件を指定しない一覧は別の WHERE を通るので、指定なしも候補に入れる。
+      slots: [[of("attacker", undefined), ...projectIds]],
+      call: (actor, [projectId]) =>
+        listStars(db, actor, { projectId: projectId as string | undefined }),
       denied: (r) => Array.isArray(r) && r.length === 0,
     },
     // --- 単体取得・更新・削除 ---

@@ -17,7 +17,7 @@ WHERE 句の `userId` 条件だけに乗っているので、1 箇所の抜け�
 
     cd packages/api && pnpm verify:tenant-isolation
 
-3〜4 秒、31 ケース。`pnpm test` には含まれない（`*.test.ts` しか拾わないため）ので、
+3〜4 秒、32 ケース。`pnpm test` には含まれない（`*.test.ts` しか拾わないため）ので、
 下の「対象コード」を触ったら明示的に走らせること。
 
 CI（`.github/workflows/ci.yml`）でも同じコマンドが走る。手元で流し忘れても落ちるが、
